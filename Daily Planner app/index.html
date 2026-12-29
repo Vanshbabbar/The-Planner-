@@ -29,7 +29,7 @@ button.go{background:var(--acc);border-color:var(--acc);color:var(--accink);font
 .row{display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap}
 .bar{height:8px;background:var(--line);border-radius:8px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:var(--acc)}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stats div{border:1px solid var(--line);border-radius:8px;padding:8px}.stats b{display:block;font-size:1.3rem}
-.chart{display:flex;align-items:flex-end;gap:2px;height:90px;margin-top:12px;border-bottom:1px solid var(--line)}.chart i{flex:1;background:var(--acc);min-height:1px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}.cal button{padding:0;aspect-ratio:1;font-size:.85rem}.cal button.now{border:2px solid var(--ink)}
 details{border-bottom:1px solid var(--line);padding:8px 0}summary{cursor:pointer}table{width:100%;border-collapse:collapse;font-size:.9rem}td,th{text-align:right;padding:6px 0;border-bottom:1px solid var(--line)}td:first-child,th:first-child{text-align:left;overflow-wrap:anywhere;padding-right:8px}#grid td+td,#grid th+th{text-align:center;width:26px}#rate button{flex:1}
 </style>
 <nav><a href="#today">Today</a><a href="#week">Week</a><a href="#goals">Goals</a><a href="#history">History</a></nav>
@@ -64,7 +64,7 @@ details{border-bottom:1px solid var(--line);padding:8px 0}summary{cursor:pointer
 
 <section id="history" hidden>
 <div class="card"><div class="row" style="margin:0 0 12px;justify-content:space-between"><button id="prev" aria-label="Previous month">‹</button><h2 id="month" style="margin:0"></h2><button id="next" aria-label="Next month">›</button></div>
-<div class="stats" id="stats"></div><div class="chart" id="chart" role="img" aria-label="Daily completion"></div><p class="mute">Share of tasks done each day</p></div>
+<div class="stats" id="stats"></div><h2 style="margin-top:16px">Month at a glance</h2><div class="cal" id="cal"></div><p class="mute" id="calinfo" role="status">Brighter red means more tasks done. Tap a day for details.</p></div>
 <div class="card"><h2>Task by task</h2><table id="bytask"></table></div>
 <div class="card"><h2>Day by day</h2><div id="days"></div></div>
 <div class="card"><h2>Goals this month</h2><ul id="mgoals"></ul></div>
@@ -182,7 +182,18 @@ function history_(){
   const rated=s.days.map(d=>dayOf(d.date).rating).filter(Boolean);
   const avg=rated.length?(rated.reduce((a,b)=>a+b,0)/rated.length).toFixed(1):'–';
   $('stats').replaceChildren(...[[s.pct+'%','completion'],[s.done+' / '+s.total,'tasks done'],[s.full,'perfect days'],[s.notes,'daily notes'],[s.achieved+' / '+s.goals.length,'goals achieved'],[s.points,'points'],[avg,'average rating'],[streaks().best,'best streak (all time)']].map(([v,l])=>{const d=el('div');d.append(el('b',v),el('span',l,'mute'));return d}));
-  $('chart').replaceChildren(...s.days.map(d=>{const i=el('i');i.style.height=(d.tasks.length?d.n*100/d.tasks.length:0)+'%';i.title=nice(d.date)+': '+d.n+' of '+d.tasks.length;return i}));
+  const byDate=Object.fromEntries(s.days.map(d=>[d.date,d])),first=parse(view+'-01');
+  const cells=['M','T','W','T','F','S','S'].map(x=>el('span',x,'mute'));
+  for(let i=(first.getDay()+6)%7;i>0;i--)cells.push(el('span'));
+  for(const d=new Date(first);iso(d).slice(0,7)===view;d.setDate(d.getDate()+1)){
+    const key=iso(d),x=byDate[key],total=x?x.tasks.length:0,share=total?x.n/total:0;
+    const c=el('button',d.getDate(),key===today?'now':'');
+    const info=nice(key)+': '+(total?x.n+' of '+total+' tasks done':key>today?'still to come':'no tasks counted');
+    if(total)c.style.background='rgba(229,37,42,'+(.15+.85*share)+')';
+    else c.style.color='var(--mute)';
+    c.setAttribute('aria-label',info);c.onclick=()=>$('calinfo').textContent=info;cells.push(c)}
+  $('cal').replaceChildren(...cells);
+  if($('cal').dataset.m!==view){$('cal').dataset.m=view;$('calinfo').textContent='Brighter red means more tasks done. Tap a day for details.'}
   const per={};s.days.forEach(d=>d.tasks.forEach((t,i)=>{const p=per[t]||(per[t]=[0,0]);p[1]++;if(d.done.includes(i))p[0]++}));
   const rows=Object.entries(per).sort((a,b)=>a[1][0]/a[1][1]-b[1][0]/b[1][1]);
   $('bytask').replaceChildren(tr(['Task (hardest first)','Done','Rate'],'th'),...rows.map(([t,[a,b]])=>tr([t,a+' / '+b,Math.round(a*100/b)+'%'],'td')));
