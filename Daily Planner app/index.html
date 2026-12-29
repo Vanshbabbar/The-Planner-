@@ -31,14 +31,34 @@ button.go{background:var(--acc);border-color:var(--acc);color:var(--accink);font
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stats div{border:1px solid var(--line);border-radius:8px;padding:8px}.stats b{display:block;font-size:1.3rem}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}.cal button{padding:0;aspect-ratio:1;font-size:.85rem}.cal button.now{border:2px solid var(--ink)}
 details{border-bottom:1px solid var(--line);padding:8px 0}summary{cursor:pointer}table{width:100%;border-collapse:collapse;font-size:.9rem}td,th{text-align:right;padding:6px 0;border-bottom:1px solid var(--line)}td:first-child,th:first-child{text-align:left;overflow-wrap:anywhere;padding-right:8px}#grid td+td,#grid th+th{text-align:center;width:26px}#rate button{flex:1}
+.hero{background:#c4161c;color:#fff;border-radius:14px;padding:16px;margin:12px 0}.hero b{display:block;font-size:2.6rem;line-height:1.1}.hero span{font-weight:600}
+nav a{font-size:.85rem;font-weight:600}.card{border-radius:14px}h2{font-weight:700}
+#tasks li,#extras li,#avoidlist li{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px}
+#tasks li:has(input:checked),#extras li:has(input:checked),#avoidlist li:has(input:checked){background:#2a0d0f;border-color:#c4161c}
+.graph{width:100%;height:auto;display:block}.graph rect{fill:var(--acc)}.graph text{fill:var(--mute);font-size:10px}.graph line{stroke:var(--line)}
+#photonow,#gallery img{width:100%;border-radius:12px;display:block}#gallery{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}#gallery figure{margin:0}#gallery img{aspect-ratio:1;object-fit:cover}#gallery figcaption{font-size:.75rem;color:var(--mute);text-align:center}
+header{position:relative;max-width:560px;margin:0 auto;padding:0 16px;height:0;z-index:5}
+#menubtn{position:absolute;right:16px;top:14px;font-size:1.3rem;line-height:1;padding:10px 13px}
+#menu{display:flex;flex-direction:column;position:absolute;right:16px;top:64px;margin:0;padding:6px;width:180px;max-width:none;background:var(--card);border:1px solid var(--line);border-radius:14px}
+#menu a{flex:none;text-align:left;padding:12px;font-size:1rem}
+h1{padding-right:60px}
+.hero{display:flex;align-items:center;gap:12px;padding:10px 16px}.hero b{font-size:1.6rem}
 </style>
-<nav><a href="#today">Today</a><a href="#week">Week</a><a href="#goals">Goals</a><a href="#history">History</a></nav>
+<header><button id="menubtn" aria-label="Menu" aria-expanded="false" aria-controls="menu">☰</button>
+<nav id="menu" hidden><a href="#today">Today</a><a href="#day">My day</a><a href="#week">Week</a><a href="#logs">Logs</a><a href="#goals">Goals</a><a href="#history">History</a><a href="#photo">Photos</a></nav></header>
 <main>
 <h1 id="title">Today</h1><p class="mute" id="sub"></p><p class="mute" id="status" role="status">Loading your planner…</p>
 
 <section id="today" hidden>
-<div class="card"><p id="streak" style="font-weight:600"></p><p id="count" class="mute"></p><div class="bar"><i id="fill"></i></div><ul id="tasks"></ul>
+<div class="hero"><b id="streaknum">0</b><span id="streak"></span></div>
+<div class="card"><p id="count" class="mute"></p><div class="bar"><i id="fill"></i></div><ul id="tasks"></ul>
 <div id="noweek"><p>No tasks for this week yet.</p><a href="#week"><button class="go">Add this week's tasks</button></a></div></div>
+</section>
+
+<section id="day" hidden>
+<p id="quote" style="font-style:italic;margin:12px 0 0"></p>
+<div class="card"><h2>Avoid</h2><p class="mute">Tick only if you did it today. Unticked days count as clean.</p><ul id="avoidlist"></ul>
+<div class="row" style="flex-wrap:nowrap"><input type="text" id="avoidinput" maxlength="100" placeholder="Habit you want to stop" aria-label="Habit to avoid"><button id="addavoid">Add</button></div></div>
 <div class="card"><h2>Extra, just for today</h2><p class="mute">For sudden tasks. They don't change your weekly list or streak.</p><ul id="extras"></ul>
 <div class="row" style="flex-wrap:nowrap"><input type="text" id="extrainput" maxlength="200" placeholder="Add a one-day task" aria-label="One-day task"><button id="addextra">Add</button></div></div>
 <div class="card"><h2>Your day in brief</h2><textarea id="note" rows="4" maxlength="2000" placeholder="How did today go?"></textarea>
@@ -55,6 +75,22 @@ details{border-bottom:1px solid var(--line);padding:8px 0}summary{cursor:pointer
 <div class="card" id="gridcard"><h2>Week at a glance</h2><table id="grid"></table><p class="mute">✓ done · ✗ missed · – not counted or still to come</p></div>
 </section>
 
+<section id="logs" hidden>
+<div class="card"><h2>Study hours</h2><p class="mute" id="studysum"></p><ul id="studylist"></ul>
+<div class="row"><input type="text" id="study-s" maxlength="100" placeholder="Subject or topic" aria-label="Subject"><input type="text" inputmode="numeric" id="study-min" maxlength="4" placeholder="Minutes" aria-label="Minutes"><button id="studyadd" class="go">Add study</button></div></div>
+<div class="card"><h2>Workout log</h2><p class="mute" id="worksum"></p><ul id="worklist"></ul>
+<div class="row"><input type="text" id="work-n" maxlength="100" placeholder="Exercise" aria-label="Exercise"><div class="row" style="margin:0;flex-wrap:nowrap;width:100%"><input type="text" inputmode="numeric" id="work-sets" maxlength="3" placeholder="Sets" aria-label="Sets"><input type="text" inputmode="numeric" id="work-reps" maxlength="4" placeholder="Reps" aria-label="Reps"><input type="text" inputmode="decimal" id="work-kg" maxlength="6" placeholder="Kg" aria-label="Weight in kg"></div><button id="workadd" class="go">Add exercise</button></div></div>
+<div class="card"><h2>Expenses</h2><p class="mute" id="spendsum"></p><ul id="spendlist"></ul>
+<div class="row"><input type="text" id="spend-w" maxlength="100" placeholder="Spent on" aria-label="Spent on"><input type="text" inputmode="decimal" id="spend-amt" maxlength="9" placeholder="Amount in ₹" aria-label="Amount"><button id="spendadd" class="go">Add expense</button></div></div>
+<p class="mute" id="logmsg" role="status"></p>
+</section>
+
+<section id="photo" hidden>
+<div class="card"><h2>Picture of the day</h2><img id="photonow" alt="Today's picture" hidden><p class="mute">One picture per day. A new one replaces today's.</p>
+<input type="file" id="photofile" accept="image/*" aria-label="Choose today's picture"><div class="row"><button id="photodel" hidden>Remove today's picture</button></div><p class="mute" id="photomsg" role="status"></p></div>
+<div class="card"><h2>Earlier days</h2><div id="gallery"></div></div>
+</section>
+
 <section id="goals" hidden>
 <div class="card"><h2 id="goalhead"></h2><p class="mute" id="points"></p>
 <input type="text" id="goalinput" maxlength="200" placeholder="New goal for this month" aria-label="Goal">
@@ -65,11 +101,17 @@ details{border-bottom:1px solid var(--line);padding:8px 0}summary{cursor:pointer
 <section id="history" hidden>
 <div class="card"><div class="row" style="margin:0 0 12px;justify-content:space-between"><button id="prev" aria-label="Previous month">‹</button><h2 id="month" style="margin:0"></h2><button id="next" aria-label="Next month">›</button></div>
 <div class="stats" id="stats"></div><h2 style="margin-top:16px">Month at a glance</h2><div class="cal" id="cal"></div><p class="mute" id="calinfo" role="status">Brighter red means more tasks done. Tap a day for details.</p></div>
+<div class="card"><h2>Tasks and study</h2><p class="mute"><span style="color:var(--acc)">●</span> Tasks done (%, left) &nbsp; <span style="color:var(--ink)">●</span> Study minutes (right, dashed)</p><div id="g-main"></div></div>
+<div class="card"><h2>Spending (₹)</h2><div id="g-spend"></div></div>
 <div class="card"><h2>Task by task</h2><table id="bytask"></table></div>
+<div class="card"><h2>Avoid: this month</h2><table id="avoidstats"></table></div>
 <div class="card"><h2>Day by day</h2><div id="days"></div></div>
 <div class="card"><h2>Goals this month</h2><ul id="mgoals"></ul></div>
 <div class="card"><h2>All months</h2><table id="months"></table></div>
-<div class="card" id="backupcard" hidden><h2>Backup</h2><p class="mute">Download a spreadsheet file (CSV) copy of your tasks, notes and goals.</p><button id="backup">Download backup</button><p class="mute" id="backupmsg" role="status"></p></div>
+<div class="card" id="backupcard"><h2>Backup and restore</h2><p class="mute">Keep the backup file somewhere safe, such as Google Drive. Restoring adds back anything missing and keeps what is already here.</p>
+<div class="row" id="savebtns" hidden><button class="go" id="fullbackup">Download backup</button><button id="backup">Spreadsheet copy (CSV)</button></div>
+<p style="margin-top:12px"><label for="restorefile">Restore from a backup file (.json)</label></p><input type="file" id="restorefile" accept=".json,application/json">
+<div class="row"><button id="restore">Restore</button></div><p class="mute" id="backupmsg" role="status"></p></div>
 </section>
 </main>
 <script>
@@ -107,7 +149,7 @@ function monthStats(m){
   const out={days:[],done:0,total:0,notes:0,full:0},d=parse(m+'-01');
   while(iso(d).slice(0,7)===m&&iso(d)<=today){
     const s=iso(d),t=tasksOn(s),r=dayOf(s),n=r.done.filter(i=>i<t.length).length;
-    if(t.length||r.note||r.rating||r.extra?.length){out.days.push({date:s,tasks:t,done:r.done,n,note:r.note,extra:r.extra||[]});out.done+=n;out.total+=t.length;if(r.note)out.notes++;if(t.length&&n===t.length)out.full++}
+    if(t.length||r.note||r.rating||r.extra?.length||hasLog(r)||r.slips?.length){out.days.push({date:s,tasks:t,done:r.done,n,note:r.note,extra:r.extra||[]});out.done+=n;out.total+=t.length;if(r.note)out.notes++;if(t.length&&n===t.length)out.full++}
     d.setDate(d.getDate()+1);
   }
   const g=goals(m);out.goals=g;out.achieved=g.filter(x=>x[1].done).length;out.points=out.achieved*10;
@@ -126,13 +168,79 @@ function streaks(){
 }
 const tr=(cells,t)=>{const r=el('tr');r.append(...cells.map(v=>el(t,v)));return r};
 
-function route(){return['week','goals','history'].includes(location.hash.slice(1))?location.hash.slice(1):'today'}
+const hm=m=>Math.floor(m/60)+'h '+m%60+'m';
+const rupees=v=>'₹'+(Math.round(v*100)/100).toLocaleString('en-IN');
+const LOGS={
+  study:{label:'Study',fields:['s','min'],nums:['min'],need:['s','min'],text:e=>e.s+' · '+hm(e.min)},
+  work:{label:'Workout',fields:['n','sets','reps','kg'],nums:['sets','reps','kg'],need:['n'],text:e=>e.n+(e.sets||e.reps?' · '+(e.sets||'–')+' × '+(e.reps||'–'):'')+(e.kg?' · '+e.kg+' kg':'')},
+  spend:{label:'Expense',fields:['w','amt'],nums:['amt'],need:['w','amt'],text:e=>e.w+' · '+rupees(e.amt)}
+};
+const hasLog=r=>Object.keys(LOGS).some(k=>r[k]?.length);
+const QUOTES=['Small steps every day beat one big push.','Start before you feel ready.','Done today is better than perfect someday.','Your streak is built one tick at a time.','Show up, even on the slow days.','Learn one thing today that you did not know yesterday.','Focus on the next task, not the whole list.','Consistency turns effort into skill.','A missed day is a reason to restart, not to stop.','Finish what you planned, then rest well.','Progress is quiet. Keep going.','The hardest part is often the first five minutes.','Practise today what you want to be good at next year.','Plan the week, then win the day.'];
+/* sum a log over all days that match */
+const total=(k,keep,f)=>Object.entries(docs).filter(([id])=>id.startsWith('day-')&&keep(id.slice(4))).reduce((a,[,v])=>a+f(v[k]||[]),0);
+function logs_(){
+  const r=dayOf(today),month=d=>d.startsWith(today.slice(0,7)),week=d=>d>=monday(today)&&d<=today,sum=f=>a=>a.reduce((t,e)=>t+f(e),0);
+  $('studysum').textContent='This week: '+hm(total('study',week,sum(e=>e.min)))+' · This month: '+hm(total('study',month,sum(e=>e.min)));
+  const gym=total('work',month,a=>a.length?1:0);$('worksum').textContent='Workout days this month: '+gym;
+  $('spendsum').textContent='Today: '+rupees((r.spend||[]).reduce((t,e)=>t+e.amt,0))+' · This month: '+rupees(total('spend',month,sum(e=>e.amt)));
+  for(const[k,g]of Object.entries(LOGS))$(k+'list').replaceChildren(...(r[k]||[]).map((e,i)=>{
+    const li=el('li'),x=el('button','Remove');x.onclick=()=>{const d=dayOf(today);save('day-'+today,{...d,[k]:(d[k]||[]).filter((y,j)=>j!==i)})};
+    li.append(el('span',g.text(e)),x);return li}));
+}
+
+const avoids=()=>Object.entries(docs).filter(([k])=>k.startsWith('avoid-')).sort((a,b)=>a[1].at-b[1].at);
+const slipped=(d,id)=>(dayOf(d).slips||[]).includes(id);
+/* full days without a slip up to yesterday; a slip today resets to zero */
+function clean(id,from){
+  if(slipped(today,id))return 0;let n=0;const d=parse(today);
+  for(d.setDate(d.getDate()-1);iso(d)>=from&&!slipped(iso(d),id);d.setDate(d.getDate()-1))n++;
+  return n;
+}
+function avoid_(){
+  $('avoidlist').replaceChildren(...avoids().map(([id,a])=>{
+    const li=el('li'),l=el('label'),c=el('input'),box=el('div'),x=el('button','Remove'),n=clean(id,a.from);box.style.flex=1;
+    c.type='checkbox';c.checked=slipped(today,id);
+    c.onchange=()=>{const r=dayOf(today),rest=(r.slips||[]).filter(y=>y!==id);save('day-'+today,{...r,slips:c.checked?[...rest,id]:rest})};
+    box.append(el('div',a.name),el('div',c.checked?'Slipped today. Start again tomorrow.':n+' clean day'+(n===1?'':'s')+' in a row','mute'));
+    x.onclick=()=>{if(x.dataset.sure)save(id,null);else{x.dataset.sure=1;x.textContent='Sure?'}};
+    l.append(c,box);li.append(l,x);return li}));
+}
+
+/* one line per series; a null value leaves a gap. The first series labels the left axis, a second the right */
+function lines_(id,list,label){
+  const NS='http://www.w3.org/2000/svg',days=list[0].vals.length;
+  const node=(t,a,text)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(text!=null)e.textContent=text;return e};
+  const X=i=>30+i*240/(days-1),Y=(v,max)=>105-v/max*90;
+  const g=node('svg',{viewBox:'0 0 300 125',class:'graph',role:'img','aria-label':label});
+  for(const f of[0,.5,1]){g.append(node('line',{x1:30,x2:270,y1:105-f*90,y2:105-f*90}));
+    list.forEach((s,n)=>g.append(node('text',{x:n?274:26,y:108-f*90,'text-anchor':n?'start':'end'},Math.round(s.max*f))))}
+  for(let i=0;i<days;i+=7)g.append(node('text',{x:X(i),y:120,'text-anchor':'middle'},i+1));
+  list.forEach(s=>{let d='',pen=false;
+    s.vals.forEach((v,i)=>{if(v==null){pen=false;return}d+=(pen?'L':'M')+X(i)+' '+Y(v,s.max);pen=true;
+      const c=node('circle',{cx:X(i),cy:Y(v,s.max),r:2});c.style.fill=s.color;g.append(c)});
+    const p=node('path',{d,fill:'none','stroke-width':2,...(s.dash?{'stroke-dasharray':s.dash}:{})});p.style.stroke=s.color;g.append(p)});
+  $(id).replaceChildren(g);
+}
+/* pictures live in IndexedDB: they are too big for the other storage */
+let photos={};
+const pdb=new Promise((ok,no)=>{try{const q=indexedDB.open('planner-photos',1);q.onupgradeneeded=()=>q.result.createObjectStore('p');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}catch(e){no(e)}});
+const ptx=async(key,val)=>{const d=await pdb;return new Promise((ok,no)=>{const t=d.transaction('p','readwrite');val===null?t.objectStore('p').delete(key):t.objectStore('p').put(val,key);t.oncomplete=ok;t.onerror=t.onabort=()=>no(t.error)})};
+pdb.then(d=>{const c=d.transaction('p').objectStore('p').openCursor();c.onsuccess=()=>{const r=c.result;if(!r)return render();photos[r.key]=r.value;r.continue()}}).catch(()=>{});
+function photo_(){
+  const now=photos[today];$('photonow').hidden=!now;$('photodel').hidden=!now;if(now&&$('photonow').src!==now)$('photonow').src=now;
+  const old=Object.keys(photos).filter(k=>k<today).sort().reverse().slice(0,90);
+  $('gallery').replaceChildren(...old.map(k=>{const f=el('figure'),i=el('img');i.src=photos[k];i.alt='Picture from '+nice(k);i.loading='lazy';f.append(i,el('figcaption',nice(k,{day:'numeric',month:'short'})));return f}));
+  if(!old.length)$('gallery').append(el('p','Your earlier pictures will appear here.','mute'));
+}
+
+function route(){return['day','week','logs','photo','goals','history'].includes(location.hash.slice(1))?location.hash.slice(1):'today'}
 function render(){
   if(!ready)return;
   const page=route(),w=weekOf(today),month=today.slice(0,7);
   for(const s of document.querySelectorAll('section'))s.hidden=s.id!==page;
   for(const a of document.querySelectorAll('nav a'))a.toggleAttribute('aria-current',false),a.hash==='#'+page&&a.setAttribute('aria-current','page');
-  $('title').textContent={today:'Today',week:'This week',goals:'Monthly goals',history:'History'}[page];
+  $('title').textContent={today:'Today',day:'My day',logs:'Logs',photo:'Photo',week:'This week',goals:'Monthly goals',history:'History'}[page];
   const end=parse(monday(today));end.setDate(end.getDate()+6);
   $('sub').textContent=page==='week'?nice(monday(today))+' to '+nice(iso(end)):nice(today,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 
@@ -150,7 +258,7 @@ function render(){
   $('fill').style.width=(tasks.length?n*100/tasks.length:0)+'%';
   if(!noteDirty)$('note').value=rec.note;
 
-  const st=streaks();$('streak').textContent='Streak: '+st.run+' day'+(st.run===1?'':'s')+' · Best: '+st.best;
+  const st=streaks();$('streaknum').textContent='🔥 '+st.run;$('streak').textContent='day streak · Best: '+st.best;
   $('rate').replaceChildren(...[1,2,3,4,5].map(v=>{const b=el('button',v,rec.rating===v?'go':'');b.setAttribute('aria-pressed',rec.rating===v);b.setAttribute('aria-label',v+' out of 5');
     b.onclick=()=>save('day-'+today,{...dayOf(today),rating:v});return b}));
   $('gridcard').hidden=!w;
@@ -174,6 +282,10 @@ function render(){
     x.onclick=()=>{if(x.dataset.sure){if(editing===id)endEdit();save(id,null)}else{x.dataset.sure=1;x.textContent='Sure?'}};
     li.append(a,e,x);li.style.flexWrap='wrap';return li}));
 
+  $('quote').textContent=QUOTES[Math.round(Date.parse(today)/864e5)%QUOTES.length];
+  logs_();
+  avoid_();
+  if(page==='photo')photo_();
   if(page==='history')history_();
 }
 
@@ -197,12 +309,21 @@ function history_(){
   const per={};s.days.forEach(d=>d.tasks.forEach((t,i)=>{const p=per[t]||(per[t]=[0,0]);p[1]++;if(d.done.includes(i))p[0]++}));
   const rows=Object.entries(per).sort((a,b)=>a[1][0]/a[1][1]-b[1][0]/b[1][1]);
   $('bytask').replaceChildren(tr(['Task (hardest first)','Done','Rate'],'th'),...rows.map(([t,[a,b]])=>tr([t,a+' / '+b,Math.round(a*100/b)+'%'],'td')));
+  const dim=new Date(parse(view+'-01').getFullYear(),parse(view+'-01').getMonth()+1,0).getDate();
+  const series=fn=>[...Array(dim)].map((_,i)=>{const k=view+'-'+pad(i+1);return k>today?null:fn(k)});
+  const sum=(k,log,n)=>(dayOf(k)[log]||[]).reduce((a,e)=>a+e[n],0);
+  const study=series(k=>sum(k,'study','min')),spend=series(k=>sum(k,'spend','amt'));
+  lines_('g-main',[{vals:series(k=>byDate[k]?.tasks.length?byDate[k].n*100/byDate[k].tasks.length:null),max:100,color:'var(--acc)'},{vals:study,max:Math.max(...study,60),color:'var(--ink)',dash:'4 3'}],'Tasks done and study minutes by day');
+  lines_('g-spend',[{vals:spend,max:Math.max(...spend,100),color:'var(--acc)'}],'Spending by day');
+  const av=avoids().map(([id,a])=>{let ok=0,no=0;for(const d=parse(view+'-01');iso(d).slice(0,7)===view&&iso(d)<=today;d.setDate(d.getDate()+1)){const k=iso(d);if(k<a.from)continue;if(slipped(k,id))no++;else if(k<today)ok++}return tr([a.name,ok,no],'td')});
+  $('avoidstats').replaceChildren(...(av.length?[tr(['Habit','Clean days','Slips'],'th'),...av]:[tr(['Nothing added yet.'],'td')]));
   const open=new Set([...$('days').querySelectorAll('details[open]')].map(x=>x.dataset.d));
   $('days').replaceChildren(...[...s.days].reverse().map(d=>{
     const x=el('details');x.dataset.d=d.date;x.open=open.has(d.date);
     const r=dayOf(d.date).rating;x.append(el('summary',nice(d.date)+' · '+d.n+' of '+d.tasks.length+' done'+(r?' · rated '+r+'/5':'')));
     d.tasks.forEach((t,i)=>x.append(el('p',(d.done.includes(i)?'✓ ':'✗ ')+t,d.done.includes(i)?'':'mute')));
     d.extra.forEach(e=>x.append(el('p',(e.done?'✓ ':'✗ ')+e.t+' (extra)',e.done?'':'mute')));
+    const dr=dayOf(d.date);for(const id of dr.slips||[])docs[id]&&x.append(el('p','Slipped: '+docs[id].name,'mute'));for(const[k,g]of Object.entries(LOGS))(dr[k]||[]).forEach(e=>x.append(el('p',g.label+': '+g.text(e))));
     if(d.note){const p=el('p','Note: '+d.note);p.style.whiteSpace='pre-wrap';x.append(p)}return x}));
   if(!s.days.length)$('days').append(el('p','Nothing recorded for this month.','mute'));
   $('mgoals').replaceChildren(...s.goals.map(([,g])=>{const li=el('li');li.append(el('span',g.title),el('b',g.done?'✓ +10':'Not yet'));return li}));
@@ -235,16 +356,67 @@ function csv(){
     d.tasks.forEach((t,i)=>rows.push(['Task',d.date,t,d.done.includes(i)?'Done':'Not done']));
     d.extra.forEach(e=>rows.push(['Extra task',d.date,e.t,e.done?'Done':'Not done']));
     if(d.note)rows.push(['Note',d.date,d.note,'']);
+    for(const[k,g]of Object.entries(LOGS))(dayOf(d.date)[k]||[]).forEach(e=>rows.push([g.label,d.date,g.text(e),'']));
+    for(const id of dayOf(d.date).slips||[])docs[id]&&rows.push(['Slip',d.date,docs[id].name,'']);
     const r=dayOf(d.date).rating;if(r)rows.push(['Rating',d.date,r+' out of 5','']);
   }
   for(const[,g]of goals())rows.push(['Goal',g.month,g.title,g.done?'Achieved '+g.done:'Not yet']);
   return'\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n');
 }
 const dl={save:async({filename,data})=>{const a=el('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/csv'}));a.download=filename;document.body.append(a);a.click();a.remove()}};
-$('backupcard').hidden=false;
+$('savebtns').hidden=false;
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 $('backup').onclick=async()=>{try{await dl.save({filename:'planner-backup-'+today+'.csv',data:csv()});$('backupmsg').textContent=''}catch(e){$('backupmsg').textContent='The file was not saved. Try again.'}};
 
+for(const[k,g]of Object.entries(LOGS)){
+  const input=n=>$(k+'-'+n),add=()=>{
+    const e={};for(const n of g.fields){const v=input(n).value.trim();e[n]=g.nums.includes(n)?(v?Number(v):0):v}
+    if(g.need.some(n=>!e[n])||g.nums.some(n=>!(e[n]>=0))){$('logmsg').textContent='Fill in '+g.label.toLowerCase()+' details, using numbers for amounts.';return}
+    const d=dayOf(today);if((d[k]||[]).length>=50)return;
+    g.fields.forEach(n=>input(n).value='');$('logmsg').textContent='';save('day-'+today,{...d,[k]:[...(d[k]||[]),e]})};
+  $(k+'add').onclick=add;
+  g.fields.forEach(n=>input(n).onkeydown=ev=>{if(ev.key==='Enter')add()});
+}
+$('addavoid').onclick=()=>{const name=$('avoidinput').value.trim();if(!name||avoids().length>=20)return;$('avoidinput').value='';
+  save('avoid-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),{name,from:today,at:Date.now()})};
+$('avoidinput').onkeydown=e=>{if(e.key==='Enter')$('addavoid').click()};
+/* keep only known fields of the right type, so a damaged file cannot break the app */
+const str=(v,n=2000)=>typeof v==='string'?v.slice(0,n):'',num=v=>Number.isFinite(v)&&v>=0?v:0,arr=v=>Array.isArray(v)?v.slice(0,100):[],isDate=v=>/^\d{4}-\d\d-\d\d$/.test(v);
+function clean_(id,v){
+  if(!v||typeof v!=='object')return null;
+  if(/^week-\d{4}-\d\d-\d\d$/.test(id)){const tasks=arr(v.tasks).map(t=>str(t,200)).filter(Boolean);return tasks.length&&isDate(v.from)?{tasks,from:v.from}:null}
+  if(/^goal-[a-z0-9]+$/.test(id))return str(v.title)&&/^\d{4}-\d\d$/.test(v.month)?{title:str(v.title,200),month:v.month,at:num(v.at),done:isDate(v.done)?v.done:''}:null;
+  if(/^avoid-[a-z0-9]+$/.test(id))return str(v.name)&&isDate(v.from)?{name:str(v.name,100),from:v.from,at:num(v.at)}:null;
+  if(!/^day-\d{4}-\d\d-\d\d$/.test(id))return null;
+  const r={done:arr(v.done).filter(Number.isInteger),note:str(v.note)};
+  if(v.rating>=1&&v.rating<=5)r.rating=Math.round(v.rating);
+  if(v.extra)r.extra=arr(v.extra).map(x=>({t:str(x?.t,200),done:!!x?.done}));
+  if(v.slips)r.slips=arr(v.slips).filter(x=>typeof x==='string');
+  for(const[k,g]of Object.entries(LOGS))if(v[k])r[k]=arr(v[k]).map(e=>Object.fromEntries(g.fields.map(n=>[n,g.nums.includes(n)?num(e?.[n]):str(e?.[n],100)])));
+  return r;
+}
+$('photofile').onchange=async()=>{
+  const file=$('photofile').files[0],msg=t=>$('photomsg').textContent=t;if(!file)return;
+  try{const b=await createImageBitmap(file),k=Math.min(1,1000/Math.max(b.width,b.height)),c=document.createElement('canvas');
+    c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext('2d').drawImage(b,0,0,c.width,c.height);
+    const url=c.toDataURL('image/jpeg',.8),day=today;await ptx(day,url);photos[day]=url;msg('Saved.');render();
+  }catch(e){msg('Could not save that picture. Try another one.')}
+  $('photofile').value='';
+};
+$('photodel').onclick=async()=>{const x=$('photodel');if(!x.dataset.sure){x.dataset.sure=1;x.textContent='Tap again to remove';return}
+  delete x.dataset.sure;x.textContent="Remove today's picture";try{await ptx(today,null);delete photos[today];$('photomsg').textContent='Removed.';render()}catch(e){$('photomsg').textContent='Could not remove it.'}};
+$('fullbackup').onclick=async()=>{try{await dl.save({filename:'planner-backup-'+today+'.json',data:JSON.stringify({app:'daily-planner',docs,photos})});$('backupmsg').textContent=''}catch(e){$('backupmsg').textContent='The file was not saved. Try again.'}};
+$('restore').onclick=async()=>{
+  const file=$('restorefile').files[0],msg=t=>$('backupmsg').textContent=t;
+  if(!file)return msg('Choose a backup file first.');
+  if(!ready)return msg('Still loading. Try again in a moment.');
+  let data;try{data=JSON.parse(await file.text())}catch(e){}
+  if(data?.app!=='daily-planner'||!data.docs)return msg('That is not a planner backup file.');
+  let n=0;
+  for(const[id,v]of Object.entries(data.docs)){const c=clean_(id,v);if(c&&!docs[id]){save(id,c);n++}}
+  for(const[k,v]of Object.entries(data.photos||{}))if(isDate(k)&&!photos[k]&&typeof v==='string'&&v.startsWith('data:image/jpeg;base64,')){try{await ptx(k,v);photos[k]=v;n++}catch(e){}}
+  render();$('restorefile').value='';msg(n?'Restored '+n+' record'+(n===1?'':'s')+'.':'Nothing was missing, so nothing changed.');
+};
 function endEdit(){editing=null;$('goalinput').value='';$('addgoal').textContent='Add goal';$('canceledit').hidden=true}
 $('canceledit').onclick=endEdit;
 $('addgoal').onclick=()=>{const t=$('goalinput').value.trim();if(!t)return;const old=editing&&docs[editing];
@@ -253,13 +425,17 @@ $('addgoal').onclick=()=>{const t=$('goalinput').value.trim();if(!t)return;const
 $('goalinput').onkeydown=e=>{if(e.key==='Enter')$('addgoal').click()};
 const shift=n=>{const d=parse(view+'-01');d.setMonth(d.getMonth()+n);view=iso(d).slice(0,7);render()};
 $('prev').onclick=()=>shift(-1);$('next').onclick=()=>shift(1);
-addEventListener('hashchange',render);
+const menu=open=>{$('menu').hidden=!open;$('menubtn').setAttribute('aria-expanded',open)};
+$('menubtn').onclick=()=>menu($('menu').hidden);
+addEventListener('click',e=>{if(!e.target.closest('header')||e.target.closest('#menu a'))menu(false)});
+addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)});
+addEventListener('hashchange',()=>{menu(false);render();scrollTo(0,0)});
 setInterval(()=>{const t=iso(new Date());if(t!==today){today=t;view=t.slice(0,7);noteDirty=false;$('notemsg').textContent='';render()}},30000);
 
 /* keep typed drafts across page updates */
 const hot=window.claude?.hot,ids=['weekinput','goalinput','extrainput'];
-hot?.snapshot(()=>({w:$('weekinput').value,g:$('goalinput').value,x:$('extrainput').value,n:noteDirty?$('note').value:null,d:today,e:editing}));
-const restore=d=>{if(!d)return;$('weekinput').value=d.w||'';$('goalinput').value=d.g||'';$('extrainput').value=d.x||'';if(d.e){editing=d.e;$('addgoal').textContent='Save goal';$('canceledit').hidden=false}if(d.n!=null&&d.d===today){$('note').value=d.n;noteDirty=true}};
+hot?.snapshot(()=>({w:$('weekinput').value,g:$('goalinput').value,x:$('extrainput').value,a:$('avoidinput').value,l:[...document.querySelectorAll('#logs input')].map(i=>[i.id,i.value]),n:noteDirty?$('note').value:null,d:today,e:editing}));
+const restore=d=>{if(!d)return;$('weekinput').value=d.w||'';$('goalinput').value=d.g||'';$('extrainput').value=d.x||'';$('avoidinput').value=d.a||'';(d.l||[]).forEach(([i,v])=>$(i)&&($(i).value=v));if(d.e){editing=d.e;$('addgoal').textContent='Save goal';$('canceledit').hidden=false}if(d.n!=null&&d.d===today){$('note').value=d.n;noteDirty=true}};
 if(hot?.ready)hot.ready(restore);else restore(hot?.data);
 
 if(!col){
