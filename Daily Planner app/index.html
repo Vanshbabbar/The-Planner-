@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Daily Planner</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#0b0b0b">
+<meta name="claude:search" content="A daily planner and habit tracker. Set a week's tasks once, tick them off each day, write an end-of-day note, earn points for monthly goals, and review past days and months. Simple checklist layout with light and dark themes.">
+<style>
+:root{color-scheme:dark;--bg:#0b0b0b;--card:#161414;--ink:#f5f0f0;--mute:#ada2a2;--line:#3a2527;--acc:#d32f2f;--accink:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main,nav{max-width:560px;margin:0 auto;padding:0 16px}h1{font-size:1.5rem;margin:16px 0 0}h2{font-size:1.05rem;margin:0 0 8px}
+p{margin:0 0 8px}.mute{color:var(--mute);font-size:.9rem}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+nav{display:flex;gap:4px;padding-top:12px}nav a{flex:1;text-align:center;padding:8px 0;border-radius:8px;color:var(--mute);text-decoration:none}
+nav a[aria-current=page]{background:var(--acc);color:var(--accink);font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0}
+ul{list-style:none;margin:0;padding:0}li{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}li:last-child{border:0}
+li label{display:flex;gap:12px;align-items:center;flex:1;cursor:pointer}li span{flex:1;overflow-wrap:anywhere}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc);flex:none}
+input:checked+span{text-decoration:line-through;color:var(--mute)}
+textarea,input[type=text]{width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px}
+button{font:inherit;border:1px solid var(--line);background:transparent;color:inherit;border-radius:8px;padding:8px 14px;cursor:pointer}
+button.go{background:var(--acc);border-color:var(--acc);color:var(--accink);font-weight:600}button:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap}
+.bar{height:8px;background:var(--line);border-radius:8px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:var(--acc)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stats div{border:1px solid var(--line);border-radius:8px;padding:8px}.stats b{display:block;font-size:1.3rem}
+.chart{display:flex;align-items:flex-end;gap:2px;height:90px;margin-top:12px;border-bottom:1px solid var(--line)}.chart i{flex:1;background:var(--acc);min-height:1px}
+details{border-bottom:1px solid var(--line);padding:8px 0}summary{cursor:pointer}table{width:100%;border-collapse:collapse;font-size:.9rem}td,th{text-align:right;padding:6px 0;border-bottom:1px solid var(--line)}td:first-child,th:first-child{text-align:left;overflow-wrap:anywhere;padding-right:8px}#grid td+td,#grid th+th{text-align:center;width:26px}#rate button{flex:1}
+</style>
+<nav><a href="#today">Today</a><a href="#week">Week</a><a href="#goals">Goals</a><a href="#history">History</a></nav>
+<main>
+<h1 id="title">Today</h1><p class="mute" id="sub"></p><p class="mute" id="status" role="status">Loading your planner…</p>
+
+<section id="today" hidden>
+<div class="card"><p id="streak" style="font-weight:600"></p><p id="count" class="mute"></p><div class="bar"><i id="fill"></i></div><ul id="tasks"></ul>
+<div id="noweek"><p>No tasks for this week yet.</p><a href="#week"><button class="go">Add this week's tasks</button></a></div></div>
+<div class="card"><h2>Extra, just for today</h2><p class="mute">For sudden tasks. They don't change your weekly list or streak.</p><ul id="extras"></ul>
+<div class="row" style="flex-wrap:nowrap"><input type="text" id="extrainput" maxlength="200" placeholder="Add a one-day task" aria-label="One-day task"><button id="addextra">Add</button></div></div>
+<div class="card"><h2>Your day in brief</h2><textarea id="note" rows="4" maxlength="2000" placeholder="How did today go?"></textarea>
+<p class="mute" style="margin-top:8px">Rate your day</p><div class="row" id="rate" style="margin:0"></div>
+<div class="row"><button class="go" id="savenote">Save note</button><span class="mute" id="notemsg"></span></div></div>
+</section>
+
+<section id="week" hidden>
+<div class="card" id="weekform"><h2>Add this week's tasks</h2><p class="mute">One task per line. Once you save, the list cannot be changed until next Monday.</p>
+<textarea id="weekinput" rows="8" placeholder="Study 2 hours&#10;Exercise&#10;Read 10 pages"></textarea>
+<div class="row"><button class="go" id="review">Save week</button><button id="copy">Copy last week</button></div>
+<div id="confirm" hidden><p id="confirmtext" style="margin-top:12px"></p><div class="row"><button class="go" id="lock">Yes, lock it</button><button id="cancel">Go back</button></div></div></div>
+<div class="card" id="weeklist"><h2>This week's tasks (locked)</h2><ul id="locked"></ul></div>
+<div class="card" id="gridcard"><h2>Week at a glance</h2><table id="grid"></table><p class="mute">✓ done · ✗ missed · – not counted or still to come</p></div>
+</section>
+
+<section id="goals" hidden>
+<div class="card"><h2 id="goalhead"></h2><p class="mute" id="points"></p>
+<input type="text" id="goalinput" maxlength="200" placeholder="New goal for this month" aria-label="Goal">
+<div class="row"><button class="go" id="addgoal">Add goal</button><button id="canceledit" hidden>Cancel</button></div>
+<ul id="goallist"></ul></div>
+</section>
+
+<section id="history" hidden>
+<div class="card"><div class="row" style="margin:0 0 12px;justify-content:space-between"><button id="prev" aria-label="Previous month">‹</button><h2 id="month" style="margin:0"></h2><button id="next" aria-label="Next month">›</button></div>
+<div class="stats" id="stats"></div><div class="chart" id="chart" role="img" aria-label="Daily completion"></div><p class="mute">Share of tasks done each day</p></div>
+<div class="card"><h2>Task by task</h2><table id="bytask"></table></div>
+<div class="card"><h2>Day by day</h2><div id="days"></div></div>
+<div class="card"><h2>Goals this month</h2><ul id="mgoals"></ul></div>
+<div class="card"><h2>All months</h2><table id="months"></table></div>
+<div class="card" id="backupcard" hidden><h2>Backup</h2><p class="mute">Download a spreadsheet file (CSV) copy of your tasks, notes and goals.</p><button id="backup">Download backup</button><p class="mute" id="backupmsg" role="status"></p></div>
+</section>
+</main>
+<script>
+(async()=>{
+const $=i=>document.getElementById(i),pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d||1)};
+const monday=s=>{const d=parse(s);d.setDate(d.getDate()-(d.getDay()+6)%7);return iso(d)};
+const nice=(s,o)=>parse(s).toLocaleDateString('en-IN',o||{weekday:'short',day:'numeric',month:'short'});
+const monthName=m=>nice(m+'-01',{month:'long',year:'numeric'});
+const el=(t,text,c)=>{const e=document.createElement(t);if(text!=null)e.textContent=text;if(c)e.className=c;return e};
+let docs={},ready=false,today=iso(new Date()),view=today.slice(0,7),noteDirty=false,editing=null;
+
+/* storage: private database when available, otherwise this browser */
+let col=null;
+try{const c=window.claude;if(c?.use){const[db,user]=await Promise.all([c.use('db'),c.use('user')]);const uid=user&&await user.id();if(db&&uid)col=db.collection('data/users/'+uid)}}catch(e){}
+const KEY='planner-v1',chains={},pending={};
+function say(t){$('status').textContent=t;$('status').hidden=!t}
+function save(id,val){
+  if(val===null)delete docs[id];else docs[id]=val;
+  if(!col){try{localStorage.setItem(KEY,JSON.stringify(docs))}catch(e){say('This browser could not save your change.')}render();return}
+  pending[id]={val};render();
+  chains[id]=(chains[id]||Promise.resolve()).then(()=>val===null?col.doc(id).delete():col.doc(id).set(val))
+   .then(()=>{if(pending[id]?.val===val)delete pending[id];say('')})
+   .catch(()=>say('Could not save. Check your connection and try again.'));
+}
+
+const weekOf=d=>docs['week-'+monday(d)];
+const dayOf=d=>docs['day-'+d]||{done:[],note:''};
+const goals=m=>Object.entries(docs).filter(([k,v])=>k.startsWith('goal-')&&(!m||v.month===m)).sort((a,b)=>a[1].at-b[1].at);
+/* tasks that counted on a date: none before the week was saved */
+const tasksOn=d=>{const w=weekOf(d);return w&&d>=w.from&&d<=today?w.tasks:[]};
+
+function monthStats(m){
+  const out={days:[],done:0,total:0,notes:0,full:0},d=parse(m+'-01');
+  while(iso(d).slice(0,7)===m&&iso(d)<=today){
+    const s=iso(d),t=tasksOn(s),r=dayOf(s),n=r.done.filter(i=>i<t.length).length;
+    if(t.length||r.note||r.rating||r.extra?.length){out.days.push({date:s,tasks:t,done:r.done,n,note:r.note,extra:r.extra||[]});out.done+=n;out.total+=t.length;if(r.note)out.notes++;if(t.length&&n===t.length)out.full++}
+    d.setDate(d.getDate()+1);
+  }
+  const g=goals(m);out.goals=g;out.achieved=g.filter(x=>x[1].done).length;out.points=out.achieved*10;
+  out.pct=out.total?Math.round(out.done*100/out.total):0;return out;
+}
+
+/* a perfect day has every task done; an unfinished today does not break the streak */
+function streaks(){
+  const starts=Object.entries(docs).filter(([k])=>k.startsWith('week-')).map(([,v])=>v.from).sort();
+  let run=0,best=0;if(!starts.length)return{run,best};
+  for(const d=parse(starts[0]);iso(d)<=today;d.setDate(d.getDate()+1)){
+    const s=iso(d),t=tasksOn(s),full=t.length&&dayOf(s).done.filter(i=>i<t.length).length===t.length;
+    if(full)best=Math.max(best,++run);else if(s!==today)run=0;
+  }
+  return{run,best};
+}
+const tr=(cells,t)=>{const r=el('tr');r.append(...cells.map(v=>el(t,v)));return r};
+
+function route(){return['week','goals','history'].includes(location.hash.slice(1))?location.hash.slice(1):'today'}
+function render(){
+  if(!ready)return;
+  const page=route(),w=weekOf(today),month=today.slice(0,7);
+  for(const s of document.querySelectorAll('section'))s.hidden=s.id!==page;
+  for(const a of document.querySelectorAll('nav a'))a.toggleAttribute('aria-current',false),a.hash==='#'+page&&a.setAttribute('aria-current','page');
+  $('title').textContent={today:'Today',week:'This week',goals:'Monthly goals',history:'History'}[page];
+  const end=parse(monday(today));end.setDate(end.getDate()+6);
+  $('sub').textContent=page==='week'?nice(monday(today))+' to '+nice(iso(end)):nice(today,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+
+  const rec=dayOf(today),tasks=w?w.tasks:[],n=rec.done.filter(i=>i<tasks.length).length;
+  $('tasks').replaceChildren(...tasks.map((t,i)=>{
+    const li=el('li'),l=el('label'),c=el('input');c.type='checkbox';c.checked=rec.done.includes(i);
+    c.onchange=()=>{const r=dayOf(today);save('day-'+today,{...r,done:c.checked?[...new Set([...r.done,i])]:r.done.filter(x=>x!==i)})};
+    l.append(c,el('span',t));li.append(l);return li}));
+  $('extras').replaceChildren(...(rec.extra||[]).map((x,i)=>{
+    const li=el('li'),l=el('label'),c=el('input'),del=el('button','Remove');c.type='checkbox';c.checked=x.done;
+    c.onchange=()=>setExtra(a=>a.map((y,j)=>j===i?{...y,done:c.checked}:y));
+    del.onclick=()=>setExtra(a=>a.filter((y,j)=>j!==i));
+    l.append(c,el('span',x.t));li.append(l,del);return li}));
+  $('noweek').hidden=!!w;$('count').hidden=!w;$('count').textContent=n+' of '+tasks.length+' done';
+  $('fill').style.width=(tasks.length?n*100/tasks.length:0)+'%';
+  if(!noteDirty)$('note').value=rec.note;
+
+  const st=streaks();$('streak').textContent='Streak: '+st.run+' day'+(st.run===1?'':'s')+' · Best: '+st.best;
+  $('rate').replaceChildren(...[1,2,3,4,5].map(v=>{const b=el('button',v,rec.rating===v?'go':'');b.setAttribute('aria-pressed',rec.rating===v);b.setAttribute('aria-label',v+' out of 5');
+    b.onclick=()=>save('day-'+today,{...dayOf(today),rating:v});return b}));
+  $('gridcard').hidden=!w;
+  if(w){const days=[...Array(7)].map((_,i)=>{const d=parse(monday(today));d.setDate(d.getDate()+i);return iso(d)});
+    $('grid').replaceChildren(tr(['Task',...days.map(d=>nice(d,{weekday:'narrow'}))],'th'),...w.tasks.map((t,i)=>tr([t,...days.map(d=>d<w.from||d>today?'–':dayOf(d).done.includes(i)?'✓':d===today?'–':'✗')],'td')));}
+
+  $('weekform').hidden=!!w;$('weeklist').hidden=!w;
+  $('locked').replaceChildren(...tasks.map(t=>{const li=el('li');li.append(el('span',t));return li}));
+  $('copy').hidden=!lastWeek();
+
+  $('goalhead').textContent=monthName(month);
+  const all=goals().filter(x=>x[1].done).length;
+  $('points').textContent=monthStats(month).points+' points this month · '+all*10+' points in total · 10 per goal';
+  $('goallist').replaceChildren(...goals(month).map(([id,g])=>{
+    const li=el('li');li.append(el('span',g.title));
+    if(g.done){li.append(el('b','Achieved +10'));return li}
+    const a=el('button','Achieved'),e=el('button','Edit'),x=el('button','Delete');
+    /* two taps, so points are not given by accident */
+    a.onclick=()=>{if(a.dataset.sure)save(id,{...g,done:today});else{a.dataset.sure=1;a.textContent='Confirm?'}};
+    e.onclick=()=>{editing=id;$('goalinput').value=g.title;$('addgoal').textContent='Save goal';$('canceledit').hidden=false;$('goalinput').focus()};
+    x.onclick=()=>{if(x.dataset.sure){if(editing===id)endEdit();save(id,null)}else{x.dataset.sure=1;x.textContent='Sure?'}};
+    li.append(a,e,x);li.style.flexWrap='wrap';return li}));
+
+  if(page==='history')history_();
+}
+
+function history_(){
+  const s=monthStats(view);$('month').textContent=monthName(view);$('next').disabled=view>=today.slice(0,7);
+  const rated=s.days.map(d=>dayOf(d.date).rating).filter(Boolean);
+  const avg=rated.length?(rated.reduce((a,b)=>a+b,0)/rated.length).toFixed(1):'–';
+  $('stats').replaceChildren(...[[s.pct+'%','completion'],[s.done+' / '+s.total,'tasks done'],[s.full,'perfect days'],[s.notes,'daily notes'],[s.achieved+' / '+s.goals.length,'goals achieved'],[s.points,'points'],[avg,'average rating'],[streaks().best,'best streak (all time)']].map(([v,l])=>{const d=el('div');d.append(el('b',v),el('span',l,'mute'));return d}));
+  $('chart').replaceChildren(...s.days.map(d=>{const i=el('i');i.style.height=(d.tasks.length?d.n*100/d.tasks.length:0)+'%';i.title=nice(d.date)+': '+d.n+' of '+d.tasks.length;return i}));
+  const per={};s.days.forEach(d=>d.tasks.forEach((t,i)=>{const p=per[t]||(per[t]=[0,0]);p[1]++;if(d.done.includes(i))p[0]++}));
+  const rows=Object.entries(per).sort((a,b)=>a[1][0]/a[1][1]-b[1][0]/b[1][1]);
+  $('bytask').replaceChildren(tr(['Task (hardest first)','Done','Rate'],'th'),...rows.map(([t,[a,b]])=>tr([t,a+' / '+b,Math.round(a*100/b)+'%'],'td')));
+  const open=new Set([...$('days').querySelectorAll('details[open]')].map(x=>x.dataset.d));
+  $('days').replaceChildren(...[...s.days].reverse().map(d=>{
+    const x=el('details');x.dataset.d=d.date;x.open=open.has(d.date);
+    const r=dayOf(d.date).rating;x.append(el('summary',nice(d.date)+' · '+d.n+' of '+d.tasks.length+' done'+(r?' · rated '+r+'/5':'')));
+    d.tasks.forEach((t,i)=>x.append(el('p',(d.done.includes(i)?'✓ ':'✗ ')+t,d.done.includes(i)?'':'mute')));
+    d.extra.forEach(e=>x.append(el('p',(e.done?'✓ ':'✗ ')+e.t+' (extra)',e.done?'':'mute')));
+    if(d.note){const p=el('p','Note: '+d.note);p.style.whiteSpace='pre-wrap';x.append(p)}return x}));
+  if(!s.days.length)$('days').append(el('p','Nothing recorded for this month.','mute'));
+  $('mgoals').replaceChildren(...s.goals.map(([,g])=>{const li=el('li');li.append(el('span',g.title),el('b',g.done?'✓ +10':'Not yet'));return li}));
+  if(!s.goals.length)$('mgoals').append(el('li','No goals for this month.','mute'));
+  const months=new Set([today.slice(0,7)]);
+  for(const[k,v]of Object.entries(docs)){if(k.startsWith('day-'))months.add(k.slice(4,11));if(k.startsWith('week-'))months.add(v.from.slice(0,7));if(k.startsWith('goal-'))months.add(v.month)}
+  const row=(c,t)=>{const r=el('tr');r.append(...c.map(v=>el(t,v)));return r};
+  $('months').replaceChildren(row(['Month','Tasks done','Rate','Points'],'th'),...[...months].sort().reverse().map(m=>{const q=monthStats(m);return row([monthName(m),q.done,q.pct+'%',q.points],'td')}));
+}
+
+const lastWeek=()=>Object.keys(docs).filter(k=>k.startsWith('week-')&&k<'week-'+monday(today)).sort().pop();
+const lines=()=>$('weekinput').value.split('\n').map(x=>x.trim().slice(0,200)).filter(Boolean).slice(0,30);
+$('copy').onclick=()=>{$('weekinput').value=docs[lastWeek()].tasks.join('\n');$('confirm').hidden=true};
+$('review').onclick=()=>{const n=lines().length;$('confirm').hidden=false;$('lock').hidden=!n;$('confirmtext').textContent=n?'Lock '+n+' task'+(n>1?'s':'')+' for this week? You cannot change them after this.':'Add at least one task first.'};
+$('cancel').onclick=()=>$('confirm').hidden=true;
+$('weekinput').oninput=()=>$('confirm').hidden=true;
+$('lock').onclick=()=>{const t=lines();if(!t.length||weekOf(today))return;$('confirm').hidden=true;$('weekinput').value='';save('week-'+monday(today),{tasks:t,from:today});location.hash='today'};
+$('note').oninput=()=>{noteDirty=true;$('notemsg').textContent='Not saved yet'};
+$('savenote').onclick=()=>{noteDirty=false;$('notemsg').textContent='Saved';save('day-'+today,{...dayOf(today),note:$('note').value.trim()})};
+const setExtra=f=>{const r=dayOf(today);save('day-'+today,{...r,extra:f(r.extra||[])})};
+$('addextra').onclick=()=>{const t=$('extrainput').value.trim();if(!t||(dayOf(today).extra||[]).length>=20)return;$('extrainput').value='';setExtra(a=>[...a,{t,done:false}])};
+$('extrainput').onkeydown=e=>{if(e.key==='Enter')$('addextra').click()};
+/* cells starting with = + - @ are quoted so a spreadsheet does not run them */
+function csv(){
+  const q=v=>{v=String(v??'');if(/^[=+\-@\t\r]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
+  const rows=[['Type','Date or month','Item','Status']],months=new Set();
+  for(const[k,v]of Object.entries(docs)){if(k.startsWith('day-'))months.add(k.slice(4,11));if(k.startsWith('week-'))months.add(v.from.slice(0,7))}
+  months.add(today.slice(0,7));
+  for(const m of[...months].sort())for(const d of monthStats(m).days){
+    d.tasks.forEach((t,i)=>rows.push(['Task',d.date,t,d.done.includes(i)?'Done':'Not done']));
+    d.extra.forEach(e=>rows.push(['Extra task',d.date,e.t,e.done?'Done':'Not done']));
+    if(d.note)rows.push(['Note',d.date,d.note,'']);
+    const r=dayOf(d.date).rating;if(r)rows.push(['Rating',d.date,r+' out of 5','']);
+  }
+  for(const[,g]of goals())rows.push(['Goal',g.month,g.title,g.done?'Achieved '+g.done:'Not yet']);
+  return'\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n');
+}
+const dl={save:async({filename,data})=>{const a=el('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/csv'}));a.download=filename;document.body.append(a);a.click();a.remove()}};
+$('backupcard').hidden=false;
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+$('backup').onclick=async()=>{try{await dl.save({filename:'planner-backup-'+today+'.csv',data:csv()});$('backupmsg').textContent=''}catch(e){$('backupmsg').textContent='The file was not saved. Try again.'}};
+
+function endEdit(){editing=null;$('goalinput').value='';$('addgoal').textContent='Add goal';$('canceledit').hidden=true}
+$('canceledit').onclick=endEdit;
+$('addgoal').onclick=()=>{const t=$('goalinput').value.trim();if(!t)return;const old=editing&&docs[editing];
+  const id=old?editing:'goal-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  endEdit();save(id,old?{...old,title:t}:{title:t,month:today.slice(0,7),at:Date.now(),done:''})};
+$('goalinput').onkeydown=e=>{if(e.key==='Enter')$('addgoal').click()};
+const shift=n=>{const d=parse(view+'-01');d.setMonth(d.getMonth()+n);view=iso(d).slice(0,7);render()};
+$('prev').onclick=()=>shift(-1);$('next').onclick=()=>shift(1);
+addEventListener('hashchange',render);
+setInterval(()=>{const t=iso(new Date());if(t!==today){today=t;view=t.slice(0,7);noteDirty=false;$('notemsg').textContent='';render()}},30000);
+
+/* keep typed drafts across page updates */
+const hot=window.claude?.hot,ids=['weekinput','goalinput','extrainput'];
+hot?.snapshot(()=>({w:$('weekinput').value,g:$('goalinput').value,x:$('extrainput').value,n:noteDirty?$('note').value:null,d:today,e:editing}));
+const restore=d=>{if(!d)return;$('weekinput').value=d.w||'';$('goalinput').value=d.g||'';$('extrainput').value=d.x||'';if(d.e){editing=d.e;$('addgoal').textContent='Save goal';$('canceledit').hidden=false}if(d.n!=null&&d.d===today){$('note').value=d.n;noteDirty=true}};
+if(hot?.ready)hot.ready(restore);else restore(hot?.data);
+
+if(!col){
+  try{docs=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+  ready=true;say('');navigator.storage?.persist?.();render();
+}else{
+  const timer=setTimeout(()=>say('Still loading. Check your connection.'),10000);
+  col.onSnapshot(q=>{
+    /* wait for the server before allowing edits, so old data cannot overwrite new */
+    if(!ready&&q.metadata?.fromCache)return;
+    const next={};q.docs.forEach(d=>next[d.id]=d.data());
+    for(const[id,p]of Object.entries(pending)){if(p.val===null)delete next[id];else next[id]=p.val}
+    docs=next;clearTimeout(timer);ready=true;say('');render();
+  },()=>say('Could not load your data. Reload the page to try again.'));
+}
+})();
+</script>
+</body>
+</html>
