@@ -51,7 +51,7 @@ body.hasbg::before{content:"";position:fixed;inset:0;z-index:-1;background:linea
 body.hasbg .card{background:rgba(22,20,20,.86)}
 </style>
 <header><button id="menubtn" aria-label="Menu" aria-expanded="false" aria-controls="menu">☰</button>
-<nav id="menu" hidden><a href="#today">Today</a><a href="#day">My day</a><a href="#week">Week</a><a href="#logs">Logs</a><a href="#goals">Goals</a><a href="#history">History</a><a href="#skills">Skill tree</a><a href="#photo">Photos</a><a href="#theme">Background</a></nav></header>
+<nav id="menu" hidden><a href="#today">Today</a><a href="#day">My day</a><a href="#week">Week</a><a href="#logs">Logs</a><a href="#goals">Goals</a><a href="#history">History</a><a href="#report">Weekly report</a><a href="#photo">Photos</a><a href="#theme">Background</a></nav></header>
 <main>
 <h1 id="title">Today</h1><p class="mute" id="sub"></p><p class="mute" id="status" role="status">Loading your planner…</p>
 
@@ -104,8 +104,9 @@ body.hasbg .card{background:rgba(22,20,20,.86)}
 <input type="file" id="bgfile" accept="image/*" aria-label="Choose a background picture"><div class="row"><button id="bgremove">Remove background</button></div><p class="mute" id="bgmsg" role="status"></p></div>
 </section>
 
-<section id="skills" hidden>
-<p class="mute" id="skillsum"></p><div class="bar"><i id="skillfill"></i></div><div id="tree"></div>
+<section id="report" hidden>
+<div class="card"><h2>You vs last week</h2><p class="mute">Compares Monday to today with the same days last week.</p><p id="verdict" style="font-weight:700"></p><table id="versus"></table></div>
+<div class="card"><h2>Needs attention</h2><p id="weak"></p></div>
 </section>
 
 <section id="goals" hidden>
@@ -120,10 +121,10 @@ body.hasbg .card{background:rgba(22,20,20,.86)}
 <div class="stats" id="stats"></div><h2 style="margin-top:16px">Month at a glance</h2><div class="cal" id="cal"></div><p class="mute" id="calinfo" role="status">Brighter red means more tasks done. Tap a day for details.</p></div>
 <div class="card"><h2>Month at a glance: ticks</h2><div id="sheetwrap"><table id="sheet"></table></div><p class="mute">✓ done or clean · ✗ missed or slipped · – nothing to count. Swipe sideways to see all days.</p></div>
 <div class="card"><h2>Tasks and study</h2><p class="mute"><span style="color:var(--acc)">●</span> Tasks done (%, left) &nbsp; <span style="color:var(--ink)">●</span> Study minutes (right, dashed)</p><div id="g-main"></div></div>
-<div class="card"><h2>Spending (₹)</h2><div id="g-spend"></div></div>
+<div class="card"><h2>Spending (₹)</h2><div id="g-spend"></div><details style="margin-top:12px"><summary id="spendtotal" style="font-weight:700"></summary><table id="spendbyday"></table></details></div>
 <div class="card"><h2>Task by task</h2><table id="bytask"></table></div>
 <div class="card"><h2>Avoid: this month</h2><table id="avoidstats"></table></div>
-<div class="card"><h2>Day by day</h2><div id="days"></div></div>
+<div class="card"><h2>Day by day</h2><details><summary style="font-weight:700">See each day</summary><div id="days"></div></details></div>
 <div class="card"><h2>Goals this month</h2><ul id="mgoals"></ul></div>
 <div class="card"><h2>All months</h2><table id="months"></table></div>
 <div class="card" id="backupcard"><h2>Backup and restore</h2><p class="mute">Keep the backup file somewhere safe, such as Google Drive. Restoring adds back anything missing and keeps what is already here.</p>
@@ -271,24 +272,6 @@ function sheet_(){
   const w=$('sheetwrap');if(w.dataset.m!==view&&rows.length){w.dataset.m=view;w.scrollLeft=view===today.slice(0,7)?Math.max(0,head.children[Number(today.slice(8))].offsetLeft+30-w.clientWidth):0}
 }
 
-/* each level opens when the one before it is complete; ids are saved, so keep them unchanged */
-const TREE=[
- ['Level 1: Foundations',[['pc','Computer and operating system basics'],['net','Networking: IP, DNS, TCP/IP'],['linux','Linux command line'],['win','Windows basics and permissions'],['py','Python basics']]],
- ['Level 2: Security basics',[['cia','Security concepts: CIA, threats, risk'],['crypto','Cryptography and hashing'],['proto','Protocols and Wireshark'],['fw','Firewalls and VPNs'],['auth','Passwords, authentication and access control']]],
- ['Level 3: Hands-on (legal labs only)',[['nmap','Nmap scanning'],['web','Web security: OWASP Top 10'],['burp','Burp Suite'],['logs','Log analysis and SIEM'],['ctf','TryHackMe rooms or CTFs']]],
- ['Level 4: Career',[['path','Choose a path: SOC analyst or pentesting'],['cert','Prepare for a certificate such as Security+'],['proj','Publish two security projects on GitHub'],['cv','Update resume and LinkedIn'],['apply','Apply for entry-level roles']]]
-];
-function skills_(){
-  const done=docs.skills?.done||[],all=TREE.flatMap(l=>l[1]),n=all.filter(t=>done.includes(t[0])).length;
-  $('skillsum').textContent=n+' of '+all.length+' topics complete. Finish a level to unlock the next.';$('skillfill').style.width=n*100/all.length+'%';
-  let open=true;
-  $('tree').replaceChildren(...TREE.map(([title,topics])=>{
-    const card=el('div',null,'card'),ul=el('ul'),unlocked=open;card.append(el('h2',(unlocked?'':'🔒 ')+title),ul);
-    topics.forEach(([id,name])=>{const li=el('li'),l=el('label'),c=el('input');c.type='checkbox';c.checked=done.includes(id);c.disabled=!unlocked&&!c.checked;
-      c.onchange=()=>{const now=(docs.skills?.done||[]).filter(x=>x!==id);save('skills',{done:c.checked?[...now,id]:now})};
-      const t=el('span',name);if(c.disabled)t.className='mute';l.append(c,t);li.append(l);ul.append(li)});
-    open=open&&topics.every(t=>done.includes(t[0]));return card}));
-}
 /* shown from 11 PM while today is unfinished. Alerts only work while the app is still running */
 let alerted='';
 function remind_(){
@@ -300,13 +283,32 @@ function remind_(){
     alerted=today;navigator.serviceWorker.ready.then(r=>r.showNotification('Daily Planner',{body:text,icon:'icon-192.png',tag:'remind-'+today})).catch(()=>{alerted=''})}
 }
 
-function route(){return['skills','theme','day','week','logs','photo','goals','history'].includes(location.hash.slice(1))?location.hash.slice(1):'today'}
+function report_(){
+  const count=(parse(today).getDay()+6)%7+1;
+  const span=back=>[...Array(count)].map((_,i)=>{const d=parse(monday(today));d.setDate(d.getDate()+i-back);return iso(d)});
+  const stats=days=>{const o={done:0,total:0,study:0,gym:0,spend:0,slips:0,missed:{}};for(const k of days){const t=tasksOn(k),r=dayOf(k);
+    t.forEach((name,i)=>{o.total++;if(r.done.includes(i))o.done++;else if(k<today)o.missed[name]=(o.missed[name]||0)+1});
+    o.study+=(r.study||[]).reduce((a,e)=>a+e.min,0);o.gym+=r.work?.length?1:0;o.spend+=(r.spend||[]).reduce((a,e)=>a+e.amt,0);o.slips+=(r.slips||[]).filter(id=>docs[id]).length}
+    o.rate=o.total?Math.round(o.done*100/o.total):null;return o};
+  const now=stats(span(0)),old=stats(span(7));
+  const rows=[['Tasks completed','rate',v=>v==null?'–':v+'%',1],['Study time','study',hm,1],['Workout days','gym',String,1],['Spending','spend',rupees,-1],['Habit slips','slips',String,-1]];
+  let better=0,worse=0;
+  $('versus').replaceChildren(tr(['','Last week','This week',''],'th'),...rows.map(([label,key,show,good])=>{
+    const a=old[key],b=now[key],diff=a==null||b==null?0:Math.sign(b-a)*good;if(diff>0)better++;if(diff<0)worse++;
+    return tr([label,show(a),show(b),diff>0?'✅':diff<0?'🔻':'–'],'td')}));
+  const hasOld=span(7).some(k=>tasksOn(k).length||docs['day-'+k]);
+  $('verdict').textContent=!hasOld?'No records for last week yet. Your comparison starts next week.':better>worse?'You are ahead of last week. 🔥':better<worse?'Last week is ahead. You can still catch up.':'Level with last week.';
+  const top=Object.entries(now.missed).sort((a,b)=>b[1]-a[1])[0];
+  $('weak').textContent=top?'Most missed this week: '+top[0]+' ('+top[1]+' day'+(top[1]>1?'s':'')+').':'No missed tasks on completed days this week.';
+}
+
+function route(){return['report','theme','day','week','logs','photo','goals','history'].includes(location.hash.slice(1))?location.hash.slice(1):'today'}
 function render(){
   if(!ready)return;
   const page=route(),w=weekOf(today),month=today.slice(0,7);
   for(const s of document.querySelectorAll('section'))s.hidden=s.id!==page;
   for(const a of document.querySelectorAll('nav a'))a.toggleAttribute('aria-current',false),a.hash==='#'+page&&a.setAttribute('aria-current','page');
-  $('title').textContent={today:'Today',day:'My day',logs:'Logs',photo:'Photo',theme:'Background',skills:'Skill tree',week:'This week',goals:'Monthly goals',history:'History'}[page];
+  $('title').textContent={today:'Today',day:'My day',logs:'Logs',photo:'Photo',theme:'Background',report:'Weekly report',week:'This week',goals:'Monthly goals',history:'History'}[page];
   const end=parse(monday(today));end.setDate(end.getDate()+6);
   $('sub').textContent=page==='week'?nice(monday(today))+' to '+nice(iso(end)):nice(today,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 
@@ -351,7 +353,7 @@ function render(){
   $('quote').textContent=QUOTES[Math.round(Date.parse(today)/864e5)%QUOTES.length];
   logs_();
   avoid_();
-  skills_();
+  report_();
   remind_();
   if(page==='photo')photo_();
   if(page==='history')history_();
@@ -384,6 +386,9 @@ function history_(){
   lines_('g-main',[{vals:series(k=>byDate[k]?.tasks.length?byDate[k].n*100/byDate[k].tasks.length:null),max:100,color:'var(--acc)'},{vals:study,max:Math.max(...study,60),color:'var(--ink)',dash:'4 3'}],'Tasks done and study minutes by day');
   lines_('g-spend',[{vals:spend,max:Math.max(...spend,100),color:'var(--acc)'}],'Spending by day');
   sheet_();
+  const paid=s.days.map(d=>[d.date,dayOf(d.date).spend||[]]).filter(x=>x[1].length).reverse(),amt=l=>l.reduce((t,e)=>t+e.amt,0);
+  $('spendtotal').textContent='Month total: '+rupees(paid.reduce((a,[,l])=>a+amt(l),0))+' · see details';
+  $('spendbyday').replaceChildren(...(paid.length?[tr(['Date and item','Amount'],'th'),...paid.map(([d,l])=>tr([nice(d)+' · '+l.map(e=>e.w+' '+rupees(e.amt)).join(', '),rupees(amt(l))],'td'))]:[tr(['No spending recorded this month.'],'td')]));
   const av=avoids().map(([id,a])=>{let ok=0,no=0;for(const d=parse(view+'-01');iso(d).slice(0,7)===view&&iso(d)<=today;d.setDate(d.getDate()+1)){const k=iso(d);if(k<a.from)continue;if(slipped(k,id))no++;else if(k<today)ok++}return tr([a.name,ok,no],'td')});
   $('avoidstats').replaceChildren(...(av.length?[tr(['Habit','Clean days','Slips'],'th'),...av]:[tr(['Nothing added yet.'],'td')]));
   const open=new Set([...$('days').querySelectorAll('details[open]')].map(x=>x.dataset.d));
@@ -429,7 +434,6 @@ function csv(){
     for(const id of dayOf(d.date).slips||[])docs[id]&&rows.push(['Slip',d.date,docs[id].name,'']);
     const r=dayOf(d.date).rating;if(r)rows.push(['Rating',d.date,r+' out of 5','']);
   }
-  for(const[,t]of TREE)for(const[id,name]of t)if(docs.skills?.done.includes(id))rows.push(['Skill','',name,'Done']);
   for(const[,g]of goals())rows.push(['Goal',g.month,g.title,g.done?'Achieved '+g.done:'Not yet']);
   return'\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n');
 }
@@ -454,7 +458,6 @@ $('avoidinput').onkeydown=e=>{if(e.key==='Enter')$('addavoid').click()};
 const str=(v,n=2000)=>typeof v==='string'?v.slice(0,n):'',num=v=>Number.isFinite(v)&&v>=0?v:0,arr=v=>Array.isArray(v)?v.slice(0,100):[],isDate=v=>/^\d{4}-\d\d-\d\d$/.test(v);
 function clean_(id,v){
   if(!v||typeof v!=='object')return null;
-  if(id==='skills')return{done:arr(v.done).filter(x=>typeof x==='string')};
   if(/^week-\d{4}-\d\d-\d\d$/.test(id)){const tasks=arr(v.tasks).map(t=>str(t,200)).filter(Boolean);return tasks.length&&isDate(v.from)?{tasks,from:v.from}:null}
   if(/^goal-[a-z0-9]+$/.test(id))return str(v.title)&&/^\d{4}-\d\d$/.test(v.month)?{title:str(v.title,200),month:v.month,at:num(v.at),done:isDate(v.done)?v.done:''}:null;
   if(/^avoid-[a-z0-9]+$/.test(id))return str(v.name)&&isDate(v.from)?{name:str(v.name,100),from:v.from,at:num(v.at)}:null;
