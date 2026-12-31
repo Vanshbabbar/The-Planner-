@@ -31,10 +31,10 @@ button.go{background:var(--acc);border-color:var(--acc);color:var(--accink);font
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stats div{border:1px solid var(--line);border-radius:8px;padding:8px}.stats b{display:block;font-size:1.3rem}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}.cal button{padding:0;aspect-ratio:1;font-size:.85rem}.cal button.now{border:2px solid var(--ink)}
 details{border-bottom:1px solid var(--line);padding:8px 0}summary{cursor:pointer}table{width:100%;border-collapse:collapse;font-size:.9rem}td,th{text-align:right;padding:6px 0;border-bottom:1px solid var(--line)}td:first-child,th:first-child{text-align:left;overflow-wrap:anywhere;padding-right:8px}#grid td+td,#grid th+th{text-align:center;width:26px}#rate button{flex:1}
-.hero{background:#c4161c;color:#fff;border-radius:14px;padding:16px;margin:12px 0}.hero b{display:block;font-size:2.6rem;line-height:1.1}.hero span{font-weight:600}
+.hero{background:var(--acc);color:var(--accink);border-radius:14px;padding:16px;margin:12px 0}.hero b{display:block;font-size:2.6rem;line-height:1.1}.hero span{font-weight:600}
 nav a{font-size:.85rem;font-weight:600}.card{border-radius:14px}h2{font-weight:700}
 #tasks li,#extras li,#avoidlist li{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px}
-#tasks li:has(input:checked),#extras li:has(input:checked),#avoidlist li:has(input:checked){background:#2a0d0f;border-color:#c4161c}
+#tasks li:has(input:checked),#extras li:has(input:checked),#avoidlist li:has(input:checked){background:color-mix(in srgb,var(--acc) 18%,var(--card));border-color:var(--acc)}
 .graph{width:100%;height:auto;display:block}.graph rect{fill:var(--acc)}.graph text{fill:var(--mute);font-size:10px}.graph line{stroke:var(--line)}
 #photonow,#gallery img{width:100%;border-radius:12px;display:block}#gallery{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}#gallery figure{margin:0}#gallery img{aspect-ratio:1;object-fit:cover}#gallery figcaption{font-size:.75rem;color:var(--mute);text-align:center}
 header{position:relative;max-width:560px;margin:0 auto;padding:0 16px;height:0;z-index:5}
@@ -48,14 +48,18 @@ h1{padding-right:60px}
 #sheet .y{color:#4cd07d;font-weight:700}#sheet .n{color:#ff5a5f;font-weight:700}
 body.hasbg{background:transparent}html{background:var(--bg)}
 body.hasbg::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,.55)),var(--pic) center/cover no-repeat}
-body.hasbg .card{background:rgba(22,20,20,.86)}
+body.hasbg .card{background:color-mix(in srgb,var(--card) 86%,transparent)}
+body.hasbg>main>h1,body.hasbg>main>p{color:#fff}
+input[type=color]{width:48px;height:34px;padding:0;border:1px solid var(--line);background:none;flex:none}#presets button[aria-pressed=true]{outline:2px solid var(--acc)}
+body{color:var(--ink)}
 </style>
 <header><button id="menubtn" aria-label="Menu" aria-expanded="false" aria-controls="menu">☰</button>
-<nav id="menu" hidden><a href="#today">Today</a><a href="#day">My day</a><a href="#week">Week</a><a href="#logs">Logs</a><a href="#goals">Goals</a><a href="#history">History</a><a href="#report">Weekly report</a><a href="#photo">Photos</a><a href="#theme">Background</a></nav></header>
+<nav id="menu" hidden><a href="#today">Today</a><a href="#day">My day</a><a href="#edit">Edit past day</a><a href="#week">Week</a><a href="#logs">Logs</a><a href="#goals">Goals</a><a href="#history">History</a><a href="#report">Weekly report</a><a href="#photo">Photos</a><a href="#theme">Settings</a></nav></header>
 <main>
 <h1 id="title">Today</h1><p class="mute" id="sub"></p><p class="mute" id="status" role="status">Loading your planner…</p>
 
 <section id="today" hidden>
+<div class="card" id="backupnudge" hidden><p id="nudgetext"></p><button class="go" id="nudgebtn">Back up now</button></div>
 <div class="hero" id="remind" role="alert" hidden><span id="remindtext"></span></div>
 <div class="hero"><b id="streaknum">0</b><span id="streak"></span></div>
 <div class="card"><p id="count" class="mute"></p><div class="bar"><i id="fill"></i></div><ul id="tasks"></ul>
@@ -100,6 +104,12 @@ body.hasbg .card{background:rgba(22,20,20,.86)}
 </section>
 
 <section id="theme" hidden>
+<div class="card"><h2>Theme</h2><div class="row" id="presets" style="margin:0"></div></div>
+<div class="card"><h2>Your own colours</h2><ul>
+<li><label><span>Buttons and highlights</span><input type="color" id="c-acc"></label></li>
+<li><label><span>Page background</span><input type="color" id="c-bg"></label></li>
+<li><label><span>Boxes</span><input type="color" id="c-card"></label></li></ul>
+<div class="row"><button id="themereset">Reset to red and black</button></div></div>
 <div class="card"><h2>Background picture</h2><p class="mute">Choose any image from your device. It is darkened so your text stays readable.</p>
 <input type="file" id="bgfile" accept="image/*" aria-label="Choose a background picture"><div class="row"><button id="bgremove">Remove background</button></div><p class="mute" id="bgmsg" role="status"></p></div>
 </section>
@@ -107,6 +117,13 @@ body.hasbg .card{background:rgba(22,20,20,.86)}
 <section id="report" hidden>
 <div class="card"><h2>You vs last week</h2><p class="mute">Compares Monday to today with the same days last week.</p><p id="verdict" style="font-weight:700"></p><table id="versus"></table></div>
 <div class="card"><h2>Needs attention</h2><p id="weak"></p></div>
+</section>
+
+<section id="edit" hidden>
+<div class="card"><h2>Which day?</h2><input type="date" id="editdate" aria-label="Day to edit"></div>
+<div class="card"><h2>Tasks and habits</h2><ul id="edittasks"></ul></div>
+<div class="card"><h2>Entries</h2><p class="mute">Remove anything added by mistake.</p><ul id="editlogs"></ul></div>
+<div class="card"><h2>Note</h2><textarea id="editnote" rows="3" maxlength="2000" aria-label="Note for that day"></textarea><div class="row"><button class="go" id="editsave">Save note</button><span class="mute" id="editmsg" role="status"></span></div></div>
 </section>
 
 <section id="goals" hidden>
@@ -246,6 +263,24 @@ let photos={};
 const pdb=new Promise((ok,no)=>{try{const q=indexedDB.open('planner-photos',1);q.onupgradeneeded=()=>q.result.createObjectStore('p');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}catch(e){no(e)}});
 const ptx=async(key,val)=>{const d=await pdb;return new Promise((ok,no)=>{const t=d.transaction('p','readwrite');val===null?t.objectStore('p').delete(key):t.objectStore('p').put(val,key);t.oncomplete=ok;t.onerror=t.onabort=()=>no(t.error)})};
 pdb.then(d=>{const c=d.transaction('p').objectStore('p').openCursor();c.onsuccess=()=>{const r=c.result;if(!r)return render();if(r.key==='bg')setBg(r.value);else photos[r.key]=r.value;r.continue()}}).catch(()=>{});
+/* colour choices are a per-device preference */
+const THEMES={'Red and black':['#d32f2f','#0b0b0b','#161414'],'Blue':['#1e6fd9','#0a0f1a','#141b2a'],'Green':['#1f8a4c','#0a100d','#141d18'],'Purple':['#7b4ddb','#0e0a16','#191326'],'Orange':['#e06a10','#100c08','#1c1611'],'Light':['#c62828','#f4f4f2','#ffffff']};
+const DEFAULT=THEMES['Red and black'],TKEY='planner-theme';
+const lum=h=>{const[r,g,b]=[1,3,5].map(i=>{const v=parseInt(h.slice(i,i+2),16)/255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return.2126*r+.7152*g+.0722*b};
+const textOn=h=>lum(h)>.2?'#111111':'#ffffff';
+let colours=DEFAULT;
+function paint(c,keep){
+  colours=c;const root=document.documentElement.style,[acc,bg,card]=c,dark=textOn(card)==='#ffffff';
+  Object.entries({'--acc':acc,'--accink':textOn(acc),'--bg':bg,'--card':card,'--ink':textOn(card),'--mute':dark?'#b0a8a8':'#55585c','--line':'color-mix(in srgb,'+textOn(card)+' 18%,'+card+')','color-scheme':dark?'dark':'light'}).forEach(([k,v])=>root.setProperty(k,v));
+  ['acc','bg','card'].forEach((n,i)=>$('c-'+n).value=c[i]);
+  [...$('presets').children].forEach(b=>b.setAttribute('aria-pressed',THEMES[b.textContent].join()===c.join()));
+  if(keep)try{localStorage.setItem(TKEY,JSON.stringify(c))}catch(e){}
+}
+$('presets').append(...Object.entries(THEMES).map(([name,c])=>{const b=el('button',name);b.style.borderLeft='10px solid '+c[0];b.onclick=()=>paint(c,true);return b}));
+['acc','bg','card'].forEach((n,i)=>$('c-'+n).oninput=()=>paint(colours.map((v,j)=>j===i?$('c-'+n).value:v),true));
+$('themereset').onclick=()=>paint(DEFAULT,true);
+{let saved;try{saved=JSON.parse(localStorage.getItem(TKEY))}catch(e){}
+ paint(Array.isArray(saved)&&saved.length===3&&saved.every(v=>/^#[0-9a-f]{6}$/i.test(v))?saved:DEFAULT)}
 function setBg(url){document.body.classList.toggle('hasbg',!!url);document.body.style.setProperty('--pic',url?'url("'+url+'")':'none')}
 /* shrink a chosen image so it is quick to load */
 async function shrink(file,size){const b=await createImageBitmap(file),k=Math.min(1,size/Math.max(b.width,b.height)),c=document.createElement('canvas');
@@ -302,13 +337,39 @@ function report_(){
   $('weak').textContent=top?'Most missed this week: '+top[0]+' ('+top[1]+' day'+(top[1]>1?'s':'')+').':'No missed tasks on completed days this week.';
 }
 
-function route(){return['report','theme','day','week','logs','photo','goals','history'].includes(location.hash.slice(1))?location.hash.slice(1):'today'}
+let quickDone=false;
+let editDay='',editDirty=false;
+function edit_(){
+  const y=parse(today);y.setDate(y.getDate()-1);const max=iso(y),input=$('editdate');input.max=max;
+  if(!editDay||editDay>max){editDay=max;editDirty=false}
+  if(document.activeElement!==input)input.value=editDay;
+  const d=editDay,r=dayOf(d),put=change=>save('day-'+d,{...dayOf(d),...change});
+  const box=(label,checked,change)=>{const li=el('li'),l=el('label'),c=el('input');c.type='checkbox';c.checked=checked;c.onchange=()=>change(c.checked);l.append(c,el('span',label));li.append(l);return li};
+  const flip=(list,v,on)=>on?[...new Set([...(list||[]),v])]:(list||[]).filter(x=>x!==v);
+  const rows=[...tasksOn(d).map((t,i)=>box(t,r.done.includes(i),on=>put({done:flip(dayOf(d).done,i,on)}))),
+    ...(r.extra||[]).map((e,i)=>box(e.t+' (extra)',e.done,on=>put({extra:dayOf(d).extra.map((x,j)=>j===i?{...x,done:on}:x)}))),
+    ...avoids().filter(([,a])=>d>=a.from).map(([id,a])=>box('I slipped: '+a.name,slipped(d,id),on=>put({slips:flip(dayOf(d).slips,id,on)})))];
+  $('edittasks').replaceChildren(...(rows.length?rows:[el('li','No tasks or habits for this day.','mute')]));
+  const logs=Object.entries(LOGS).flatMap(([k,g])=>(r[k]||[]).map((e,i)=>{const li=el('li'),x=el('button','Remove');
+    x.onclick=()=>put({[k]:dayOf(d)[k].filter((v,j)=>j!==i)});li.append(el('span',g.label+': '+g.text(e)),x);return li}));
+  $('editlogs').replaceChildren(...(logs.length?logs:[el('li','No entries for this day.','mute')]));
+  if(!editDirty)$('editnote').value=r.note;
+}
+
+/* weekly reminder, once there are a few days worth losing */
+const BKEY='planner-lastbackup';
+function nudge_(){
+  let last='';try{last=localStorage.getItem(BKEY)||''}catch(e){}
+  const age=last?Math.round((parse(today)-parse(last))/864e5):null,due=Object.keys(docs).filter(k=>k.startsWith('day-')).length>=3&&(age===null||age>=7);
+  $('backupnudge').hidden=!due;$('nudgetext').textContent=age===null?'Your records are only on this phone. Save your first backup.':'Your last backup was '+age+' days ago.';
+}
+function route(){if(location.hash==='#spend')return'logs';return['edit','report','theme','day','week','logs','photo','goals','history'].includes(location.hash.slice(1))?location.hash.slice(1):'today'}
 function render(){
   if(!ready)return;
   const page=route(),w=weekOf(today),month=today.slice(0,7);
   for(const s of document.querySelectorAll('section'))s.hidden=s.id!==page;
   for(const a of document.querySelectorAll('nav a'))a.toggleAttribute('aria-current',false),a.hash==='#'+page&&a.setAttribute('aria-current','page');
-  $('title').textContent={today:'Today',day:'My day',logs:'Logs',photo:'Photo',theme:'Background',report:'Weekly report',week:'This week',goals:'Monthly goals',history:'History'}[page];
+  $('title').textContent={today:'Today',day:'My day',logs:'Logs',photo:'Photo',theme:'Settings',edit:'Edit past day',report:'Weekly report',week:'This week',goals:'Monthly goals',history:'History'}[page];
   const end=parse(monday(today));end.setDate(end.getDate()+6);
   $('sub').textContent=page==='week'?nice(monday(today))+' to '+nice(iso(end)):nice(today,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 
@@ -353,6 +414,11 @@ function render(){
   $('quote').textContent=QUOTES[Math.round(Date.parse(today)/864e5)%QUOTES.length];
   logs_();
   avoid_();
+  nudge_();
+  if(page==='edit')edit_();
+  /* the home screen shortcut shows only the expense card */
+  const quick=location.hash==='#spend';for(const c of document.querySelectorAll('#logs .card'))c.hidden=quick&&!c.querySelector('#spendlist');
+  if(quick){$('title').textContent='Add expense';if(!quickDone){quickDone=true;setTimeout(()=>$('spend-w').focus(),50)}}else quickDone=false;
   report_();
   remind_();
   if(page==='photo')photo_();
@@ -371,7 +437,7 @@ function history_(){
     const key=iso(d),x=byDate[key],total=x?x.tasks.length:0,share=total?x.n/total:0;
     const c=el('button',d.getDate(),key===today?'now':'');
     const info=nice(key)+': '+(total?x.n+' of '+total+' tasks done':key>today?'still to come':'no tasks counted');
-    if(total)c.style.background='rgba(229,37,42,'+(.15+.85*share)+')';
+    if(total){c.style.background='color-mix(in srgb,var(--acc) '+Math.round(15+85*share)+'%,transparent)';if(share>.6)c.style.color='var(--accink)'}
     else c.style.color='var(--mute)';
     c.setAttribute('aria-label',info);c.onclick=()=>$('calinfo').textContent=info;cells.push(c)}
   $('cal').replaceChildren(...cells);
@@ -483,7 +549,8 @@ $('photofile').onchange=async()=>{
 };
 $('photodel').onclick=async()=>{const x=$('photodel');if(!x.dataset.sure){x.dataset.sure=1;x.textContent='Tap again to remove';return}
   delete x.dataset.sure;x.textContent="Remove today's picture";try{await ptx(today,null);delete photos[today];$('photomsg').textContent='Removed.';render()}catch(e){$('photomsg').textContent='Could not remove it.'}};
-$('fullbackup').onclick=async()=>{try{await dl.save({filename:'planner-backup-'+today+'.json',data:JSON.stringify({app:'daily-planner',docs,photos})});$('backupmsg').textContent=''}catch(e){$('backupmsg').textContent='The file was not saved. Try again.'}};
+$('fullbackup').onclick=async()=>{try{await dl.save({filename:'planner-backup-'+today+'.json',data:JSON.stringify({app:'daily-planner',docs,photos})});try{localStorage.setItem(BKEY,today)}catch(e){}render();$('backupmsg').textContent=''}catch(e){$('backupmsg').textContent='The file was not saved. Try again.'}};
+$('nudgebtn').onclick=()=>$('fullbackup').click();
 $('restore').onclick=async()=>{
   const file=$('restorefile').files[0],msg=t=>$('backupmsg').textContent=t;
   if(!file)return msg('Choose a backup file first.');
@@ -495,6 +562,9 @@ $('restore').onclick=async()=>{
   for(const[k,v]of Object.entries(data.photos||{}))if(isDate(k)&&!photos[k]&&typeof v==='string'&&v.startsWith('data:image/jpeg;base64,')){try{await ptx(k,v);photos[k]=v;n++}catch(e){}}
   render();$('restorefile').value='';msg(n?'Restored '+n+' record'+(n===1?'':'s')+'.':'Nothing was missing, so nothing changed.');
 };
+$('editdate').onchange=()=>{const v=$('editdate').value;if(v&&v<today){editDay=v;editDirty=false;$('editmsg').textContent='';render()}};
+$('editnote').oninput=()=>{editDirty=true;$('editmsg').textContent='Not saved yet'};
+$('editsave').onclick=()=>{if(!editDay||editDay>=today)return;editDirty=false;$('editmsg').textContent='Saved';save('day-'+editDay,{...dayOf(editDay),note:$('editnote').value.trim()})};
 function endEdit(){editing=null;$('goalinput').value='';$('addgoal').textContent='Add goal';$('canceledit').hidden=true}
 $('canceledit').onclick=endEdit;
 $('addgoal').onclick=()=>{const t=$('goalinput').value.trim();if(!t)return;const old=editing&&docs[editing];
