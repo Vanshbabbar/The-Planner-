@@ -52,6 +52,7 @@ body.hasbg .card{background:color-mix(in srgb,var(--card) 86%,transparent)}
 body.hasbg>main>h1,body.hasbg>main>p{color:#fff}
 input[type=color]{width:48px;height:34px;padding:0;border:1px solid var(--line);background:none;flex:none}#presets button[aria-pressed=true]{outline:2px solid var(--acc)}
 body{color:var(--ink)}
+#theme:not([hidden]){display:flex}
 </style>
 <header><button id="menubtn" aria-label="Menu" aria-expanded="false" aria-controls="menu">☰</button>
 <nav id="menu" hidden><a href="#today">Today</a><a href="#day">My day</a><a href="#edit">Edit past day</a><a href="#week">Week</a><a href="#logs">Logs</a><a href="#goals">Goals</a><a href="#history">History</a><a href="#report">Weekly report</a><a href="#photo">Photos</a><a href="#theme">Settings</a></nav></header>
@@ -103,13 +104,18 @@ body{color:var(--ink)}
 <div class="card"><h2>Earlier days</h2><div id="gallery"></div></div>
 </section>
 
-<section id="theme" hidden>
+<section id="theme" hidden style="flex-direction:column">
 <div class="card"><h2>Theme</h2><div class="row" id="presets" style="margin:0"></div></div>
 <div class="card"><h2>Your own colours</h2><ul>
 <li><label><span>Buttons and highlights</span><input type="color" id="c-acc"></label></li>
 <li><label><span>Page background</span><input type="color" id="c-bg"></label></li>
 <li><label><span>Boxes</span><input type="color" id="c-card"></label></li></ul>
 <div class="row"><button id="themereset">Reset to red and black</button></div></div>
+<div class="card" style="order:9"><h2>Clear all data</h2><p class="mute">Deletes every task, note, goal, log and picture, and resets your colours. This cannot be undone.</p>
+<button id="wipe1">Clear all data</button>
+<div id="wipebox1" hidden><p style="font-weight:700">Step 1 of 2: Are you sure? Download a backup first if you may want this back.</p><div class="row"><button id="wipe2">Yes, continue</button><button class="wipeno">Cancel</button></div></div>
+<div id="wipebox2" hidden><p style="font-weight:700">Step 2 of 2: This is your last chance. Delete everything permanently?</p><div class="row"><button class="go" id="wipe3">Delete everything</button><button class="wipeno">Cancel</button></div></div>
+<p class="mute" id="wipemsg" role="status"></p></div>
 <div class="card"><h2>Background picture</h2><p class="mute">Choose any image from your device. It is darkened so your text stays readable.</p>
 <input type="file" id="bgfile" accept="image/*" aria-label="Choose a background picture"><div class="row"><button id="bgremove">Remove background</button></div><p class="mute" id="bgmsg" role="status"></p></div>
 </section>
@@ -551,6 +557,22 @@ $('photodel').onclick=async()=>{const x=$('photodel');if(!x.dataset.sure){x.data
   delete x.dataset.sure;x.textContent="Remove today's picture";try{await ptx(today,null);delete photos[today];$('photomsg').textContent='Removed.';render()}catch(e){$('photomsg').textContent='Could not remove it.'}};
 $('fullbackup').onclick=async()=>{try{await dl.save({filename:'planner-backup-'+today+'.json',data:JSON.stringify({app:'daily-planner',docs,photos})});try{localStorage.setItem(BKEY,today)}catch(e){}render();$('backupmsg').textContent=''}catch(e){$('backupmsg').textContent='The file was not saved. Try again.'}};
 $('nudgebtn').onclick=()=>$('fullbackup').click();
+const wipeStep=n=>{$('wipe1').hidden=n!==0;$('wipebox1').hidden=n!==1;$('wipebox2').hidden=n!==2};
+$('wipe1').onclick=()=>{$('wipemsg').textContent='';wipeStep(1)};
+$('wipe2').onclick=()=>wipeStep(2);
+document.querySelectorAll('.wipeno').forEach(b=>b.onclick=()=>wipeStep(0));
+addEventListener('hashchange',()=>{wipeStep(0);$('wipemsg').textContent=''});
+$('wipe3').onclick=async()=>{
+  wipeStep(0);
+  if(!ready)return $('wipemsg').textContent='Still loading. Try again in a moment.';
+  let ok=true;
+  for(const k of[...Object.keys(photos),'bg'])try{await ptx(k,null);delete photos[k]}catch(e){ok=false}
+  setBg('');for(const id of Object.keys(docs))save(id,null);
+  try{localStorage.removeItem(TKEY);localStorage.removeItem('planner-lastbackup')}catch(e){}
+  paint(DEFAULT);endEdit();noteDirty=false;editDirty=false;
+  for(const i of document.querySelectorAll('input[type=text],textarea'))i.value='';
+  render();$('wipemsg').textContent=ok?'All data cleared.':'Records cleared, but some pictures could not be removed. Try again.';
+};
 $('restore').onclick=async()=>{
   const file=$('restorefile').files[0],msg=t=>$('backupmsg').textContent=t;
   if(!file)return msg('Choose a backup file first.');
